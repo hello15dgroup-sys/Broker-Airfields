@@ -1,0 +1,16 @@
+{
+  "name": "broker-airfields",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "deploy": "wrangler deploy --config wrangler.toml",
+    "dev": "wrangler dev --config wrangler.toml"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.106.1"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
