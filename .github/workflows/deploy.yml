@@ -5,12 +5,14 @@ on:
     branches: [main]
     paths:
       - "src/**"
+      - "package.json"
       - "wrangler.toml"
       - ".github/workflows/deploy.yml"
   push:
     branches: [main]
     paths:
       - "src/**"
+      - "package.json"
       - "wrangler.toml"
       - ".github/workflows/deploy.yml"
   workflow_dispatch:
@@ -23,10 +25,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install Wrangler
-        run: npm install --global wrangler@4
+      - name: Install dependencies
+        run: npm install
       - name: Validate Worker bundle
-        run: wrangler deploy --dry-run --config wrangler.toml
+        run: npx wrangler deploy --dry-run --config wrangler.toml
 
   deploy:
     if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
@@ -37,8 +39,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install Wrangler
-        run: npm install --global wrangler@4
+      - name: Install dependencies
+        run: npm install
       - name: Configure Worker secret
         env:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -46,9 +48,9 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           test -n "$SUPABASE_SERVICE_ROLE_KEY"
-          printf '%s' "$SUPABASE_SERVICE_ROLE_KEY" | wrangler secret put SUPABASE_SERVICE_ROLE_KEY --config wrangler.toml
+          printf '%s' "$SUPABASE_SERVICE_ROLE_KEY" | npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY --config wrangler.toml
       - name: Deploy Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: wrangler deploy --config wrangler.toml
+        run: npx wrangler deploy --config wrangler.toml
