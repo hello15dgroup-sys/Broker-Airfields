@@ -1,0 +1,10 @@
+name = "broker-airfields"
+main = "src/index.ts"
+compatibility_date = "2026-12-21"
+workers_dev = true
+
+[vars]
+BROKER_PORTAL_ORIGINS = "https://broker.15dwings.com.ng"
+SUPABASE_URL = "https://mhplukffgcxiorpfunyy.supabase.co"
+
+# SUPABASE_SERVICE_ROLE_KEY must be configured as a Worker secret.
