@@ -3,24 +3,19 @@ import { createClient } from "@supabase/supabase-js";
 interface Env {
   SUPABASE_URL: string;
   SUPABASE_SERVICE_ROLE_KEY: string;
-  BROKER_PORTAL_ORIGINS?: string;
 }
 
 const AIRPORT_COLUMNS = "id,ident,type,name,latitude_deg,longitude_deg,elevation_ft,continent,country_name,iso_country,region_name,iso_region,local_region,municipality,scheduled_service,gps_code,icao_code,iata_code,local_code,home_link,wikipedia_link,keywords,score,last_updated";
 
-function allowedOrigins(env: Env): string[] {
-  return (env.BROKER_PORTAL_ORIGINS || "https://broker.15dwings.com.ng").split(",").map(v => v.trim()).filter(Boolean);
-}
-
-function json(status: number, payload: unknown, origin: string, origins: string[]): Response {
-  const headers = new Headers({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Vary": "Origin", "X-Content-Type-Options": "nosniff" });
-  if (origin && origins.includes(origin)) {
-    headers.set("Access-Control-Allow-Origin", origin);
-    headers.set("Access-Control-Allow-Methods", "GET, OPTIONS");
-    headers.set("Access-Control-Allow-Headers", "Authorization, Content-Type");
-    headers.set("Access-Control-Max-Age", "86400");
-  }
-  return new Response(JSON.stringify(payload), { status, headers });
+function json(status: number, payload: unknown): Response {
+  return new Response(JSON.stringify(payload), { status, headers: {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET, OPTIONS",
+    "Access-Control-Allow-Headers": "Authorization, Content-Type",
+    "X-Content-Type-Options": "nosniff"
+  } });
 }
 
 function safeSearchTerm(value: string): string {
@@ -81,27 +76,21 @@ async function searchAirports(url: URL, env: Env): Promise<unknown> {
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const origin = request.headers.get("Origin") || "";
-    const origins = allowedOrigins(env);
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, "") || "/";
-    if (request.method === "OPTIONS") {
-      if (!origin || !origins.includes(origin)) return json(403, { success: false, error: "BROKER_PORTAL_ORIGIN_DENIED" }, origin, origins);
-      return new Response(null, { status: 204, headers: {
-        "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Methods": "GET, OPTIONS",
-        "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Max-Age": "86400", "Vary": "Origin"
-      } });
-    }
-    if (!origin || !origins.includes(origin)) return json(403, { success: false, error: "BROKER_PORTAL_ORIGIN_DENIED" }, origin, origins);
-    if (request.method !== "GET") return json(405, { success: false, error: "METHOD_NOT_ALLOWED" }, origin, origins);
-    if (path === "/health") return json(200, { success: true, service: "broker-airfields" }, origin, origins);
-    if (path !== "/api/v1/airports/search") return json(404, { success: false, error: "NOT_FOUND" }, origin, origins);
-    if (!await authenticateBroker(request, env)) return json(401, { success: false, error: "BROKER_AUTH_INVALID_OR_UNVERIFIED" }, origin, origins);
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, OPTIONS",
+      "Access-Control-Allow-Headers": "Authorization, Content-Type"
+    } });
+    if (request.method !== "GET") return json(405, { success: false, error: "METHOD_NOT_ALLOWED" });
+    if (path === "/health") return json(200, { success: true, service: "broker-airfields" });
+    if (path !== "/api/v1/airports/search") return json(404, { success: false, error: "NOT_FOUND" });
+    if (!await authenticateBroker(request, env)) return json(401, { success: false, error: "BROKER_AUTH_INVALID_OR_UNVERIFIED" });
     try {
-      return json(200, await searchAirports(url, env), origin, origins);
+      return json(200, await searchAirports(url, env));
     } catch (error) {
       console.error("BROKER_AIRPORT_SEARCH_FAILED", error);
-      return json(500, { success: false, error: "BROKER_AIRPORT_SEARCH_FAILED" }, origin, origins);
+      return json(500, { success: false, error: "BROKER_AIRPORT_SEARCH_FAILED" });
     }
-  }
-};
+  }};
